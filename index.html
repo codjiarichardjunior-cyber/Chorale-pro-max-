@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>Chorale Française d'Akossavié</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:url("https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4") center/cover;
+color:white;
+}
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+background:rgba(0,0,0,0.8);
+padding:10px;
+}
+
+.container{
+max-width:500px;
+margin:auto;
+padding:10px;
+}
+
+.card{
+background:white;
+color:black;
+padding:12px;
+border-radius:10px;
+margin-top:10px;
+}
+
+input,select,textarea{
+width:100%;
+padding:8px;
+margin-top:6px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+button{
+margin-top:8px;
+padding:10px;
+width:100%;
+border:none;
+border-radius:6px;
+background:#06d6a0;
+color:white;
+font-weight:bold;
+}
+
+table{
+width:100%;
+font-size:12px;
+margin-top:10px;
+border-collapse:collapse;
+}
+
+th{
+background:#560bad;
+color:white;
+}
+
+th,td{
+padding:6px;
+border:1px solid #ddd;
+text-align:center;
+}
+
+.stats{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+margin-top:10px;
+}
+
+.stat{
+background:#560bad;
+padding:10px;
+border-radius:8px;
+text-align:center;
+}
+
+.note{
+background:#eee;
+padding:8px;
+margin-top:6px;
+border-radius:6px;
+}
+
+footer{
+text-align:center;
+background:rgba(0,0,0,0.8);
+padding:15px;
+margin-top:20px;
+}
+
+#login{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:black;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+}
+
+.hidden{
+display:none;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="login">
+
+<h2>🔒 Accès Chorale</h2>
+
+<input type="password" id="password" placeholder="Entrer le mot de passe">
+
+<button onclick="login()">Entrer</button>
+
+<p id="error"></p>
+
+</div>
+
+<header>
+
+<h2>🎶 Chorale Akossavié</h2>
+
+<div>
+<button onclick="ouvrirBibliotheque()">Bibliothèque</button>
+<button onclick="retour()">Accueil</button>
+</div>
+
+</header>
+
+<div class="container">
+
+<div id="mainPage">
+
+<div class="card">
+
+<h3>Ajouter Choriste</h3>
+
+<input id="nom" placeholder="Nom">
+
+<input id="tel" placeholder="Téléphone">
+
+<select id="voix">
+<option>Soprano</option>
+<option>Alto</option>
+<option>Tenor</option>
+<option>Basse</option>
+</select>
+
+<input id="cotisation" type="number" placeholder="Cotisation">
+
+<label>Date de la séance</label>
+<input id="dateSeance" type="date">
+
+<select id="presence">
+<option>Présent</option>
+<option>Retard</option>
+<option>Absent</option>
+</select>
+
+<button onclick="ajouter()">Ajouter</button>
+
+</div>
+
+<div class="stats">
+
+<div class="stat">Soprano <span id="sCount">0</span></div>
+<div class="stat">Alto <span id="aCount">0</span></div>
+<div class="stat">Tenor <span id="tCount">0</span></div>
+<div class="stat">Basse <span id="bCount">0</span></div>
+
+</div>
+
+<div class="card">
+
+<h3>Total Cotisations : <span id="totalCot">0</span></h3>
+
+<table>
+
+<thead>
+<tr>
+<th>ID</th>
+<th>Nom</th>
+<th>Voix</th>
+<th>Cot</th>
+<th>Date</th>
+<th>Présence</th>
+<th>X</th>
+</tr>
+</thead>
+
+<tbody id="table"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<div id="bibliothequePage" class="hidden">
+
+<div class="card">
+
+<h3>Bibliothèque de chants</h3>
+
+<input id="titreChanson" placeholder="Titre">
+
+<textarea id="texteChanson" placeholder="Paroles ou notes"></textarea>
+
+<button onclick="sauverNote()">Enregistrer</button>
+
+<div id="listeNotes"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<footer>
+
+Application officielle — Chorale Française d'Akossavié<br>
+Développé par <b>Richard J. CODJIA</b>
+
+</footer>
+
+<script>
+
+const PASSWORD="ADIKPETO"
+
+let choristes=JSON.parse(localStorage.getItem("choristes"))||[]
+
+function login(){
+
+let p=document.getElementById("password").value
+
+if(p===PASSWORD){
+
+document.getElementById("login").style.display="none"
+
+afficher()
+
+}else{
+
+document.getElementById("error").innerText="Mot de passe incorrect"
+
+}
+
+}
+
+function genererID(voix){
+
+let prefix={Soprano:"S",Alto:"A",Tenor:"T",Basse:"B"}
+
+let n=choristes.filter(c=>c.voix===voix).length+1
+
+return prefix[voix]+("000"+n).slice(-3)
+
+}
+
+function ajouter(){
+
+let nom=document.getElementById("nom").value
+let tel=document.getElementById("tel").value
+let voix=document.getElementById("voix").value
+let cotisation=parseInt(document.getElementById("cotisation").value)||0
+let dateSeance=document.getElementById("dateSeance").value
+let presence=document.getElementById("presence").value
+
+let id=genererID(voix)
+
+let choriste={id,nom,tel,voix,cotisation,dateSeance,presence}
+
+choristes.push(choriste)
+
+localStorage.setItem("choristes",JSON.stringify(choristes))
+
+afficher()
+
+}
+
+function supprimer(i){
+
+choristes.splice(i,1)
+
+localStorage.setItem("choristes",JSON.stringify(choristes))
+
+afficher()
+
+}
+
+function afficher(){
+
+let table=document.getElementById("table")
+
+table.innerHTML=""
+
+let s=0,a=0,t=0,b=0,total=0
+
+choristes.forEach((c,i)=>{
+
+let tr=document.createElement("tr")
+
+tr.innerHTML=`
+<td>${c.id}</td>
+<td>${c.nom}</td>
+<td>${c.voix}</td>
+<td>${c.cotisation}</td>
+<td>${c.dateSeance}</td>
+<td>${c.presence}</td>
+<td><button onclick="supprimer(${i})">X</button></td>
+`
+
+table.appendChild(tr)
+
+total+=c.cotisation
+
+if(c.voix==="Soprano")s++
+if(c.voix==="Alto")a++
+if(c.voix==="Tenor")t++
+if(c.voix==="Basse")b++
+
+})
+
+document.getElementById("sCount").innerText=s
+document.getElementById("aCount").innerText=a
+document.getElementById("tCount").innerText=t
+document.getElementById("bCount").innerText=b
+document.getElementById("totalCot").innerText=total
+
+}
+
+function ouvrirBibliotheque(){
+
+document.getElementById("mainPage").classList.add("hidden")
+document.getElementById("bibliothequePage").classList.remove("hidden")
+
+chargerNotes()
+
+}
+
+function retour(){
+
+document.getElementById("bibliothequePage").classList.add("hidden")
+document.getElementById("mainPage").classList.remove("hidden")
+
+}
+
+function sauverNote(){
+
+let titre=document.getElementById("titreChanson").value
+let texte=document.getElementById("texteChanson").value
+
+let notes=JSON.parse(localStorage.getItem("notes"))||[]
+
+notes.push({titre,texte})
+
+localStorage.setItem("notes",JSON.stringify(notes))
+
+chargerNotes()
+
+}
+
+function chargerNotes(){
+
+let zone=document.getElementById("listeNotes")
+
+zone.innerHTML=""
+
+let notes=JSON.parse(localStorage.getItem("notes"))||[]
+
+notes.forEach(n=>{
+
+let div=document.createElement("div")
+
+div.className="note"
+
+div.innerHTML="<b>"+n.titre+"</b><br>"+n.texte
+
+zone.appendChild(div)
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
